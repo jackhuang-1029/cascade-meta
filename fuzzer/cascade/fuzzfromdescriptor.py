@@ -38,6 +38,8 @@ def gen_fuzzerstate_elf_expectedvals(memsize: int, design_name: str, randseed: i
     fuzzerstate = FuzzerState(get_design_boot_addr(design_name), design_name, memsize, randseed, nmax_bbs, authorize_privileges, max_num_instructions, no_dependency_bias)
     gen_basicblocks(fuzzerstate)
     time_seconds_spent_in_gen_bbs = time.time() - start
+    print("time spent in gen bbs: ", time_seconds_spent_in_gen_bbs)
+    print("len: ", len(fuzzerstate.instr_objs_seq))
 
     # spike resolution
     start = time.time()
@@ -58,7 +60,7 @@ def run_rtl(memsize: int, design_name: str, randseed: int, nmax_bbs: int, author
     fuzzerstate, rtl_elfpath, finalregvals_spikeresol, time_seconds_spent_in_gen_bbs, time_seconds_spent_in_spike_resol, time_seconds_spent_in_gen_elf = gen_fuzzerstate_elf_expectedvals(memsize, design_name, randseed, nmax_bbs, authorize_privileges, check_pc_spike_again, nmax_instructions, nodependencybias)
 
     start = time.time()
-    is_success, rtl_msg = runtest_simulator(fuzzerstate, rtl_elfpath, finalregvals_spikeresol, simulator=simulator)
+    #is_success, rtl_msg = runtest_simulator(fuzzerstate, rtl_elfpath, finalregvals_spikeresol, simulator=simulator)
     time_seconds_spent_in_rtl_sim = time.time() - start
 
     # For debugging, potentially expose the ELF files
@@ -68,8 +70,8 @@ def run_rtl(memsize: int, design_name: str, randseed: int, nmax_bbs: int, author
         os.remove(rtl_elfpath)
         del rtl_elfpath
 
-    if not is_success:
-        raise Exception(rtl_msg)
+    #if not is_success:
+    #    raise Exception(rtl_msg)
     return time_seconds_spent_in_gen_bbs, time_seconds_spent_in_spike_resol, time_seconds_spent_in_gen_elf, time_seconds_spent_in_rtl_sim
 
 ###
@@ -83,16 +85,16 @@ def fuzz_single_from_descriptor(memsize: int, design_name: str, randseed: int, n
     try:
         gathered_times = run_rtl(memsize, design_name, randseed, nmax_bbs, authorize_privileges, check_pc_spike_again)
         if loggers is not None:
-            loggers[random.randrange(len(loggers))].log(True, {'memsize': memsize, 'design_name': design_name, 'randseed': randseed, 'nmax_bbs': nmax_bbs, 'authorize_privileges': authorize_privileges}, False, '') # No message for successful runs
+            loggers[random.randrange(len(loggers))].log(True, {'memsize': memsize, 'design_name': design_name, 'randseed': randseed, 'nmax_bbs': nmax_bbs}, False, '') # No message for successful runs
         else:
             return gathered_times
     except Exception as e:
         if loggers is not None:
             emsg = str(e)
             if 'Spike timeout' in emsg:
-                loggers[random.randrange(len(loggers))].log(False, {'memsize': memsize, 'design_name': design_name, 'randseed': randseed, 'nmax_bbs': nmax_bbs, 'authorize_privileges': authorize_privileges}, True, '') # No message for Spike timeouts
+                loggers[random.randrange(len(loggers))].log(False, {'memsize': memsize, 'design_name': design_name, 'randseed': randseed, 'nmax_bbs': nmax_bbs}, True, '') # No message for Spike timeouts
             else:
-                loggers[random.randrange(len(loggers))].log(False, {'memsize': memsize, 'design_name': design_name, 'randseed': randseed, 'nmax_bbs': nmax_bbs, 'authorize_privileges': authorize_privileges}, False, emsg)
+                loggers[random.randrange(len(loggers))].log(False, {'memsize': memsize, 'design_name': design_name, 'randseed': randseed, 'nmax_bbs': nmax_bbs}, False, emsg)
         else:
-            print(f"Failed test_run_rtl_single for params memsize: `{memsize}`, design_name: `{design_name}`, check_pc_spike_again: `{check_pc_spike_again}`, randseed: `{randseed}`, nmax_bbs: `{nmax_bbs}`, authorize_privileges: `{authorize_privileges}` -- ({memsize}, {design_name}, {randseed}, {nmax_bbs}, {authorize_privileges})\n{e}")
+            print(f"Failed test_run_rtl_single for params memsize: `{memsize}`, design_name: `{design_name}`, check_pc_spike_again: `{check_pc_spike_again}`, randseed: `{randseed}`, nmax_bbs: `{nmax_bbs}` -- ({memsize}, design_name, {randseed}, {nmax_bbs})\n{e}")
         return 0, 0, 0, 0

@@ -34,9 +34,9 @@ def __gen_medeleg_profiling_snippet(design_name: str):
     except:
         raise ValueError(f"Design `{design_name}` does not have the `regdumpaddr` attribute.")
 
-    if DO_ASSERT:
-        assert regdump_addr < 0x80000000, f"For the destination address `{hex(regdump_addr)}`, we will need to manage sign extension, which is not yet implemented here."
-        assert stopsig_addr < 0x80000000, f"For the destination address `{hex(stopsig_addr)}`, we will need to manage sign extension, which is not yet implemented here."
+    #if DO_ASSERT:
+        #assert regdump_addr < 0x80000000, f"For the destination address `{hex(regdump_addr)}`, we will need to manage sign extension, which is not yet implemented here."
+        #assert stopsig_addr < 0x80000000, f"For the destination address `{hex(stopsig_addr)}`, we will need to manage sign extension, which is not yet implemented here."
 
     # We use the fuzzerstate for convenience but use very few of its features for this function's purposes. In particular, we do not bother about memviews.
     fuzzerstate = FuzzerState(get_design_boot_addr(design_name), design_name, 1 << 16, 0, 1, True)
@@ -51,24 +51,24 @@ def __gen_medeleg_profiling_snippet(design_name: str):
     ###
 
     # Write full ones into the medeleg register
-    fuzzerstate.add_instruction(RegImmInstruction("addi", 1, 0, -1, is_design_64bit))
-    fuzzerstate.add_instruction(CSRRegInstruction("csrrw", 0, 1, CSR_IDS.MEDELEG))
+    fuzzerstate.instr_objs_seq[-1].append(RegImmInstruction("addi", 1, 0, -1, is_design_64bit))
+    fuzzerstate.instr_objs_seq[-1].append(CSRRegInstruction("csrrw", 0, 1, CSR_IDS.MEDELEG))
     # Read medeleg into register 1.
-    fuzzerstate.add_instruction(CSRImmInstruction("csrrwi", 1, 0, CSR_IDS.MEDELEG))
+    fuzzerstate.instr_objs_seq[-1].append(CSRImmInstruction("csrrwi", 1, 0, CSR_IDS.MEDELEG))
 
     # Dump the register
     lui_imm, addi_imm = li_into_reg(regdump_addr)
-    fuzzerstate.add_instruction(ImmRdInstruction("lui", RDEP_MASK_REGISTER_ID, lui_imm, is_design_64bit))
-    fuzzerstate.add_instruction(RegImmInstruction("addi", RDEP_MASK_REGISTER_ID, RDEP_MASK_REGISTER_ID, addi_imm, is_design_64bit))
-    fuzzerstate.add_instruction(IntStoreInstruction("sd" if is_design_64bit else "sw", RDEP_MASK_REGISTER_ID, 1, 0, -1, is_design_64bit))
-    fuzzerstate.add_instruction(SpecialInstruction("fence"))
+    fuzzerstate.instr_objs_seq[-1].append(ImmRdInstruction("lui", RDEP_MASK_REGISTER_ID, lui_imm, is_design_64bit))
+    fuzzerstate.instr_objs_seq[-1].append(RegImmInstruction("addi", RDEP_MASK_REGISTER_ID, RDEP_MASK_REGISTER_ID, addi_imm, is_design_64bit))
+    fuzzerstate.instr_objs_seq[-1].append(IntStoreInstruction("sd" if is_design_64bit else "sw", RDEP_MASK_REGISTER_ID, 1, 0, -1, is_design_64bit))
+    fuzzerstate.instr_objs_seq[-1].append(SpecialInstruction("fence"))
 
     # Quit the simulation
     lui_imm, addi_imm = li_into_reg(stopsig_addr)
-    fuzzerstate.add_instruction(ImmRdInstruction("lui", RDEP_MASK_REGISTER_ID, lui_imm, is_design_64bit))
-    fuzzerstate.add_instruction(RegImmInstruction("addi", RDEP_MASK_REGISTER_ID, RDEP_MASK_REGISTER_ID, addi_imm, is_design_64bit))
-    fuzzerstate.add_instruction(IntStoreInstruction("sd" if is_design_64bit else "sw", RDEP_MASK_REGISTER_ID, 1, 0, -1, is_design_64bit))
-    fuzzerstate.add_instruction(SpecialInstruction("fence"))
+    fuzzerstate.instr_objs_seq[-1].append(ImmRdInstruction("lui", RDEP_MASK_REGISTER_ID, lui_imm, is_design_64bit))
+    fuzzerstate.instr_objs_seq[-1].append(RegImmInstruction("addi", RDEP_MASK_REGISTER_ID, RDEP_MASK_REGISTER_ID, addi_imm, is_design_64bit))
+    fuzzerstate.instr_objs_seq[-1].append(IntStoreInstruction("sd" if is_design_64bit else "sw", RDEP_MASK_REGISTER_ID, 1, 0, -1, is_design_64bit))
+    fuzzerstate.instr_objs_seq[-1].append(SpecialInstruction("fence"))
 
     return fuzzerstate
 

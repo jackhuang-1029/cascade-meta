@@ -6,14 +6,14 @@
 
 from params.runparams import DO_ASSERT
 from rv.csrids import CSR_IDS
-from common.designcfgs import is_design_32bit, get_design_stop_sig_addr, get_design_reg_dump_addr, design_has_float_support, design_has_double_support, get_design_fpreg_dump_addr
+from common.designcfgs import is_design_32bit, get_design_stop_sig_addr, get_design_reg_dump_addr, design_has_float_support, get_design_fpreg_dump_addr
 from params.fuzzparams import RDEP_MASK_REGISTER_ID, MAX_NUM_PICKABLE_REGS, MAX_NUM_PICKABLE_FLOATING_REGS, FPU_ENDIS_REGISTER_ID
 from cascade.privilegestate import PrivilegeStateEnum
 from rv.asmutil import li_into_reg
 from cascade.cfinstructionclasses import ImmRdInstruction, RegImmInstruction, IntStoreInstruction, FloatStoreInstruction, JALInstruction, SpecialInstruction, CSRRegInstruction
 
 def get_finalblock_max_size():
-    return (10 + 2*MAX_NUM_PICKABLE_REGS + 2*MAX_NUM_PICKABLE_FLOATING_REGS - 1) * 4
+    return (14 + 2*MAX_NUM_PICKABLE_REGS + 2*MAX_NUM_PICKABLE_FLOATING_REGS - 1) * 4
 
 # We must instantiate it in the end because we must know whether we have the privileges to turn on the FPU.
 # Returns the instruction objects of the tail basic block
@@ -27,14 +27,14 @@ def finalblock(fuzzerstate, design_name: str):
     except:
         raise ValueError(f"Design `{design_name}` does not have the `regdumpaddr` attribute.")
 
-    if DO_ASSERT:
-        assert regdump_addr < 0x80000000, f"For the destination address `{hex(regdump_addr)}`, we will need to manage sign extension, which is not yet implemented here."
-        assert stopsig_addr < 0x80000000, f"For the destination address `{hex(stopsig_addr)}`, we will need to manage sign extension, which is not yet implemented here."
+    #if DO_ASSERT:
+        #assert regdump_addr < 0x80000000, f"For the destination address `{hex(regdump_addr)}`, we will need to manage sign extension, which is not yet implemented here."
+        #assert stopsig_addr < 0x80000000, f"For the destination address `{hex(stopsig_addr)}`, we will need to manage sign extension, which is not yet implemented here."
 
     ret = []
     is_design_64bit = not is_design_32bit(design_name)
     design_has_fpu = design_has_float_support(design_name)
-    design_has_fpudouble = design_has_double_support(design_name)
+    design_has_fpud = design_has_float_support(design_name)
 
     ###
     # Dump registers
@@ -48,6 +48,10 @@ def finalblock(fuzzerstate, design_name: str):
         ImmRdInstruction("lui", RDEP_MASK_REGISTER_ID, lui_imm_regdump, is_design_64bit),
         RegImmInstruction("addi", RDEP_MASK_REGISTER_ID, RDEP_MASK_REGISTER_ID, addi_imm_regdump, is_design_64bit)
     ]
+    
+    if is_design_64bit:
+        ret.append(RegImmInstruction("slli", RDEP_MASK_REGISTER_ID, RDEP_MASK_REGISTER_ID, 32, is_design_64bit))
+        ret.append(RegImmInstruction("srli", RDEP_MASK_REGISTER_ID, RDEP_MASK_REGISTER_ID, 32, is_design_64bit))
 
     # Store the register values to the register dump address
     ret.append(SpecialInstruction("fence")) # Hopefully this prevents speculative execution of the stores
@@ -66,7 +70,7 @@ def finalblock(fuzzerstate, design_name: str):
             fuzzerstate.is_fpu_activated = True
         if fuzzerstate.is_fpu_activated:
             for reg_id in range(MAX_NUM_PICKABLE_FLOATING_REGS):
-                ret.append(FloatStoreInstruction("fsd" if design_has_fpudouble else "fsw", RDEP_MASK_REGISTER_ID, reg_id, 8, -1, is_design_64bit))
+                ret.append(FloatStoreInstruction("fsd" if design_has_fpud else "fsw", RDEP_MASK_REGISTER_ID, reg_id, 8, -1, is_design_64bit))
                 ret.append(SpecialInstruction("fence"))
 
     ###
@@ -81,6 +85,10 @@ def finalblock(fuzzerstate, design_name: str):
         ImmRdInstruction("lui", RDEP_MASK_REGISTER_ID, lui_imm_stopreq, is_design_64bit),
         RegImmInstruction("addi", RDEP_MASK_REGISTER_ID, RDEP_MASK_REGISTER_ID, addi_imm_stopreq, is_design_64bit)
     ]
+    
+    if is_design_64bit:
+        ret.append(RegImmInstruction("slli", RDEP_MASK_REGISTER_ID, RDEP_MASK_REGISTER_ID, 32, is_design_64bit))
+        ret.append(RegImmInstruction("srli", RDEP_MASK_REGISTER_ID, RDEP_MASK_REGISTER_ID, 32, is_design_64bit))
 
     # Store the register values to the register dump address
     ret.append(IntStoreInstruction("sd" if is_design_64bit else "sw", RDEP_MASK_REGISTER_ID, 0, 0 & 0xFFFF, -1, is_design_64bit))

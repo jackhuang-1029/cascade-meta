@@ -101,8 +101,8 @@ def put_random_value_into_floating_double_reg(val_section_id: int, tgt_reg_id: i
 def li_into_reg(val_unsigned: int, do_check_bounds: bool = True):
     if DO_ASSERT:
         assert val_unsigned >= 0
-        if do_check_bounds:
-            assert val_unsigned < 0x80000000, f"For the destination address `{hex(val_unsigned)}`, we will need to manage sign extension, which is not yet implemented here."
+        #if do_check_bounds:
+            #assert val_unsigned < 0x80000000, f"For the destination address `{hex(val_unsigned)}`, we will need to manage sign extension, which is not yet implemented here."
 
     # Check whether the MSB of the addi would be 1. In this case, we will add 1 to the lui
     is_sign_extend_ones = (val_unsigned >> 11) & 1

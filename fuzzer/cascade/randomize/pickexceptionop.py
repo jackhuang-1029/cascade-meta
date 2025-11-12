@@ -24,7 +24,7 @@ EXCEPTION_OP_TYPE_INITIAL_BOOSTERS = {
     ExceptionCauseVal.ID_INSTR_ADDR_MISALIGNED:        1,
     ExceptionCauseVal.ID_INSTR_ACCESS_FAULT:           0, # 4,
     ExceptionCauseVal.ID_ILLEGAL_INSTRUCTION:          1,
-    ExceptionCauseVal.ID_BREAKPOINT:                   0.1,
+    ExceptionCauseVal.ID_BREAKPOINT:                   0,
     ExceptionCauseVal.ID_LOAD_ADDR_MISALIGNED:         1,
     ExceptionCauseVal.ID_LOAD_ACCESS_FAULT:            0, # 2,
     ExceptionCauseVal.ID_STORE_AMO_ADDR_MISALIGNED:    1,

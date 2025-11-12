@@ -107,7 +107,7 @@ def plotperf():
         ax.bar(x + bar_width/2 - (len(design_names) - 1)/2 * bar_width + design_name_id * bar_width, ips_not_transposed[design_name_id], bar_width, label=DESIGN_PRETTY_NAMES[design_name], edgecolor='k', color=colors[design_name_id], zorder=3)
 
     # Format the X labels with comma separators
-    locale.setlocale(locale.LC_ALL, 'en_US.UTF-8')
+#    locale.setlocale(locale.LC_ALL, 'en_US.UTF-8')
     nums_instrs_strs = list(map(lambda ni: locale.format_string("%d", ni, grouping=True), nums_instrs))
 
 

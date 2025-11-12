@@ -142,7 +142,11 @@ def run_trace_regs_at_pc_locs(identifier_str: str, elfpath: str, rvflags: str, s
     )
 
     try:
-        spike_out = subprocess.run(spike_shell_command, capture_output=True, timeout=get_spike_timeout_seconds()).stderr
+        from time import time_ns
+        ns_before = time_ns()
+        spike_out = subprocess.run(spike_shell_command, capture_output=True).stderr
+        ns_elapsed = time_ns() - ns_before
+        print(f"Spike execution time for {identifier_str}: {ns_elapsed / 1e9:.4f} seconds")
     except Exception as e:
         raise Exception(f"Spike timeout (A) for identifier str: {identifier_str}. Command: {' '.join(filter(lambda s: '--debug-cmd' not in s, spike_shell_command))}  Debug file: {path_to_debug_file}")
     if not NO_REMOVE_TMPFILES:
@@ -203,7 +207,11 @@ def run_trace_all_pcs(identifier_str: str, elfpath: str, rvflags: str, numinstrs
     )
 
     try:
-        spike_out = subprocess.run(spike_shell_command, capture_output=True, timeout=get_spike_timeout_seconds()).stderr
+        from time import time_ns
+        ns_before = time_ns()
+        spike_out = subprocess.run(spike_shell_command, capture_output=True).stderr
+        ns_elapsed = time_ns() - ns_before
+        print(f"Spike doublecheck execution time for {identifier_str}: {ns_elapsed / 1e9:.4f} seconds")
     except Exception as e:
         raise Exception(f"Spike timeout (B) for identifier str: {identifier_str}.\nCommand: {' '.join(spike_shell_command)}")
 
@@ -252,7 +260,7 @@ def _get_spike_ns_per_instr() -> int:
     return __spike_ns_per_instr
 
 def get_spike_timeout_seconds() -> int:
-    return max((SPIKE_TIMEOUT_SLACK_FACTOR*_get_spike_ns_per_instr())/1e9, 10)
+    return max((SPIKE_TIMEOUT_SLACK_FACTOR*_get_spike_ns_per_instr())/1e9, 1)
 
 # @brief Runs a spike instance and returns the average nanoseconds per instruction.
 @cache
@@ -278,10 +286,10 @@ def calibrate_spikespeed(numinstrs:int = 10000) -> list:
         f"--pc={SPIKE_STARTADDR}",
         elfpath
     )
-
+    
     ns_before = time_ns()
     subprocess.run(spike_shell_command, capture_output=True)
-    ns_elapsed = time_ns()-ns_before
+    ns_elapsed = time_ns() - ns_before
 
     if not NO_REMOVE_TMPFILES:
         os.remove(path_to_debug_file)

@@ -37,7 +37,7 @@ ISAINSTRCLASS_INITIAL_BOOSTERS = {
     ISAInstrClass.TVECFSM:     0.05,
     ISAInstrClass.PPFSM:       0.01,
     ISAInstrClass.EPCFSM:      0.1,
-    ISAInstrClass.MEDELEG:     0.1,
+    ISAInstrClass.MEDELEG:     0,
     ISAInstrClass.EXCEPTION:   0.1,
     ISAInstrClass.RANDOM_CSR:  0.01,
     ISAInstrClass.DESCEND_PRV: .01,
@@ -52,8 +52,9 @@ ISAINSTRCLASS_INITIAL_BOOSTERS = {
 # return a ISAInstrClass
 # Do NOT @cache this function, as it is a random function.
 def _gen_next_isainstrclass_from_weights(weights: list = None) -> ISAInstrClass:
-    ret = random.choices(list(weights.keys()), weights=weights.values())[0]
-    assert weights[ret] != 0
+    ret = None
+    while ret is None or weights[ret] == 0:
+        ret = random.choices(list(ISAInstrClass), weights=weights)[0]
     return ret
 
 # @brief For now, the weights used for choosing instructions are fixed over time.
